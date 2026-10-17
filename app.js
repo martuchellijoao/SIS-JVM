@@ -1,7 +1,8 @@
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=3';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=4';
 
 // ================= Configuração =================
-const ESPACOS = { pessoal: 'Pessoal', escritorio: 'Escritório TI' };
+const ESPACOS_PADRAO = { pessoal: 'Pessoal', escritorio: 'Escritório TI' };
+let ESPACOS = { ...ESPACOS_PADRAO };
 const CATEGORIAS_PADRAO = [
   ['Combustível', 'saida'], ['Lanches', 'saida'], ['Bar', 'saida'],
   ['Contas', 'saida'], ['Veículo', 'saida'], ['Salário', 'entrada'],
@@ -50,7 +51,7 @@ async function criarApi() {
   if (!SUPABASE_URL || SUPABASE_URL.includes('SEU-PROJETO')) {
     throw new Error('Configure o arquivo config.js com os dados do Supabase.');
   }
-  const { createClient } = await import('./supabase.js?v=3');
+  const { createClient } = await import('./supabase.js?v=4');
   const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
   });
@@ -60,6 +61,14 @@ async function criarApi() {
     async sessao() { return ok(await sb.auth.getSession()).session; },
     async entrar(email, senha) { return ok(await sb.auth.signInWithPassword({ email, password: senha })); },
     async sair() { await sb.auth.signOut(); },
+    async usuario() { return ok(await sb.auth.getUser()).user; },
+    async salvarNomes(espacos) { return ok(await sb.auth.updateUser({ data: { espacos } })); },
+    async trocarSenha(atual, nova) {
+      const { user } = ok(await sb.auth.getUser());
+      // confirma a senha atual antes de trocar
+      ok(await sb.auth.signInWithPassword({ email: user.email, password: atual }));
+      return ok(await sb.auth.updateUser({ password: nova }));
+    },
     async contarCategorias() {
       const { count, error } = await sb.from('categorias').select('id', { count: 'exact', head: true });
       if (error) throw error;
@@ -100,10 +109,14 @@ function apiDemo() {
    ['Serviços', 1500, 2, 'Instalação CFTV'], ['Equipamentos', 620, 3, 'Switch'], ['Internet', 120, 4, '']]
     .forEach(([n, v, di, ds]) => { const c = byNome(n); lancs.push({ id: uid(), espaco: c.espaco, categoria_id: c.id, tipo: c.tipo, valor: v, data: dia(di), descricao: ds }); });
   const espera = () => new Promise((r) => setTimeout(r, 80));
+  let nomesDemo = null;
   return {
     async sessao() { return logado ? {} : null; },
     async entrar() { await espera(); logado = true; },
     async sair() { logado = false; },
+    async usuario() { return { email: 'demo@exemplo.com', user_metadata: { espacos: nomesDemo } }; },
+    async salvarNomes(e) { nomesDemo = e; },
+    async trocarSenha(atual) { await espera(); if (!atual) throw new Error('Invalid login credentials'); },
     async contarCategorias() { return cats.length; },
     async categorias(e) { return cats.filter((c) => c.espaco === e).sort((a, b) => a.nome.localeCompare(b.nome)); },
     async criarCategorias(l) { l.forEach((c) => add(c.espaco, c.nome, c.tipo)); },
@@ -178,6 +191,7 @@ async function entrarNoApp() {
   $('#carregando').hidden = true;
   $('#tela-login').hidden = true;
   $('#tela-app').hidden = false;
+  await carregarNomes();
   try {
     // Primeiro acesso: cria as categorias iniciais do espaço Pessoal
     if ((await api.contarCategorias()) === 0) {
@@ -307,6 +321,75 @@ function renderCategorias() {
   $('#aba-categorias').innerHTML =
     (html || `<div class="cartao vazio mt">Nenhuma categoria em ${esc(ESPACOS[estado.espaco])} ainda.</div>`) +
     '<button class="btn btn-secundario btn-nova" id="btn-nova-cat">+ Nova categoria</button>';
+}
+
+// ================= Configurações =================
+let usuarioAtual = null;
+
+function aplicarNomes(espacos) {
+  ESPACOS = { ...ESPACOS_PADRAO };
+  if (espacos?.pessoal) ESPACOS.pessoal = String(espacos.pessoal).slice(0, 18);
+  if (espacos?.escritorio) ESPACOS.escritorio = String(espacos.escritorio).slice(0, 18);
+  $$('#seg-espaco button').forEach((b) => { b.textContent = ESPACOS[b.dataset.espaco]; });
+}
+
+async function carregarNomes() {
+  try {
+    usuarioAtual = await api.usuario();
+    aplicarNomes(usuarioAtual?.user_metadata?.espacos);
+  } catch { aplicarNomes(null); }
+}
+
+function abrirConfig() {
+  $('#cfg-conta').textContent = usuarioAtual?.email ? 'Conectado como ' + usuarioAtual.email : '';
+  $('#cfg-email').value = usuarioAtual?.email || '';
+  $('#cfg-nome1').value = ESPACOS.pessoal;
+  $('#cfg-nome2').value = ESPACOS.escritorio;
+  ['#cfg-senha-atual', '#cfg-senha-nova', '#cfg-senha-rep'].forEach((s) => { $(s).value = ''; });
+  $('#cfg-nomes-erro').textContent = '';
+  $('#cfg-senha-erro').textContent = '';
+  $('#dlg-config').showModal();
+}
+
+async function salvarNomes(ev) {
+  ev.preventDefault();
+  const limpa = (s) => s.trim().replace(/\s+/g, ' ').slice(0, 18);
+  const n1 = limpa($('#cfg-nome1').value), n2 = limpa($('#cfg-nome2').value);
+  const erro = $('#cfg-nomes-erro');
+  if (!n1 || !n2) return (erro.textContent = 'Preencha os dois nomes.');
+  if (n1.toLowerCase() === n2.toLowerCase()) return (erro.textContent = 'Use nomes diferentes para os dois espaços.');
+  const btn = ev.submitter || $('#form-nomes [type=submit]');
+  btn.disabled = true;
+  try {
+    await api.salvarNomes({ pessoal: n1, escritorio: n2 });
+    aplicarNomes({ pessoal: n1, escritorio: n2 });
+    if (usuarioAtual) usuarioAtual.user_metadata = { ...(usuarioAtual.user_metadata || {}), espacos: { pessoal: n1, escritorio: n2 } };
+    toast('Nomes salvos');
+    render();
+  } catch (e) { erro.textContent = traduzErro(e); } finally { btn.disabled = false; }
+}
+
+async function trocarSenha(ev) {
+  ev.preventDefault();
+  const atual = $('#cfg-senha-atual').value, nova = $('#cfg-senha-nova').value, rep = $('#cfg-senha-rep').value;
+  const erro = $('#cfg-senha-erro');
+  if (nova.length < 8) return (erro.textContent = 'A nova senha precisa ter pelo menos 8 caracteres.');
+  if (nova !== rep) return (erro.textContent = 'As duas senhas novas não são iguais.');
+  if (nova === atual) return (erro.textContent = 'A nova senha deve ser diferente da atual.');
+  const btn = ev.submitter || $('#form-senha [type=submit]');
+  btn.disabled = true;
+  erro.textContent = '';
+  try {
+    await api.trocarSenha(atual, nova);
+    ['#cfg-senha-atual', '#cfg-senha-nova', '#cfg-senha-rep'].forEach((s) => { $(s).value = ''; });
+    toast('Senha alterada');
+  } catch (e) {
+    const m = String(e?.message || e);
+    if (/Invalid login/i.test(m)) erro.textContent = 'A senha atual está incorreta.';
+    else if (/weak|short|characters/i.test(m)) erro.textContent = 'Senha fraca: use letras, números e símbolos.';
+    else if (/different from the old|same/i.test(m)) erro.textContent = 'A nova senha deve ser diferente da atual.';
+    else erro.textContent = traduzErro(e);
+  } finally { btn.disabled = false; }
 }
 
 // ================= Formulário de lançamento =================
@@ -508,10 +591,15 @@ function ligarEventos() {
       $('#login-erro').textContent = traduzErro(err);
     } finally { btn.disabled = false; }
   });
+  $('#btn-config').addEventListener('click', abrirConfig);
+  $('#form-nomes').addEventListener('submit', salvarNomes);
+  $('#form-senha').addEventListener('submit', trocarSenha);
   $('#btn-sair').addEventListener('click', async () => {
     if (!confirm('Sair da conta?')) return;
     await api.sair();
-    estado.cats = []; estado.lancs = [];
+    $('#dlg-config').close();
+    estado.cats = []; estado.lancs = []; usuarioAtual = null;
+    aplicarNomes(null);
     mostrarLogin();
   });
 

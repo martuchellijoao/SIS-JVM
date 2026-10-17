@@ -1,6 +1,6 @@
 // Service worker: guarda os arquivos do app para abrir rápido.
 // Busca sempre a versão nova primeiro (network-first) e usa o cache se estiver sem internet.
-const CACHE = 'financeiro-v3';
+const CACHE = 'financeiro-v4';
 const ARQUIVOS = ['./', './index.html', './style.css', './app.js', './supabase.js', './config.js', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
