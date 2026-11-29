@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
@@ -93,7 +93,7 @@
     </div>
     <label class="valor">
       <span>R$</span>
-      <input id="lanc-valor" inputmode="decimal" placeholder="0,00" autocomplete="off" required>
+      <input id="lanc-valor" inputmode="decimal" enterkeyhint="send" placeholder="0,00" autocomplete="off" required>
     </label>
     <div class="rotulo">Categoria</div>
     <div class="chips" id="lanc-cats"></div>
@@ -101,9 +101,10 @@
       <label>Data <input id="lanc-data" type="date" required></label>
     </div>
     <label>Descrição (opcional)
-      <input id="lanc-desc" maxlength="200" autocomplete="off">
+      <input id="lanc-desc" maxlength="200" enterkeyhint="send" autocomplete="off">
     </label>
     <p class="erro" id="lanc-erro" role="alert"></p>
+    <p class="ultimo" id="lanc-ultimo" role="status" hidden></p>
     <button type="submit" class="btn btn-primario">Salvar</button>
     <button type="button" class="btn btn-perigo" id="lanc-excluir" hidden>Excluir lançamento</button>
   </form>
@@ -160,6 +161,6 @@
 
 <div id="toast" role="status"></div>
 
-<script type="module" src="app.js?v=4"></script>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>

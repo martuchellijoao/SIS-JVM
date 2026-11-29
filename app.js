@@ -1,4 +1,4 @@
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=4';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=5';
 
 // ================= Configuração =================
 const ESPACOS_PADRAO = { pessoal: 'Pessoal', escritorio: 'Escritório TI' };
@@ -51,7 +51,7 @@ async function criarApi() {
   if (!SUPABASE_URL || SUPABASE_URL.includes('SEU-PROJETO')) {
     throw new Error('Configure o arquivo config.js com os dados do Supabase.');
   }
-  const { createClient } = await import('./supabase.js?v=4');
+  const { createClient } = await import('./supabase.js?v=5');
   const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
   });
@@ -393,7 +393,14 @@ async function trocarSenha(ev) {
 }
 
 // ================= Formulário de lançamento =================
-const formLanc = { id: null, tipo: 'saida', cat: null };
+const formLanc = { id: null, tipo: 'saida', cat: null, salvando: false };
+// Última data usada em lançamentos novos: vale até fechar o app ou virar o dia
+const ultimaData = { data: null, registradaEm: null };
+
+function dataInicialLancamento() {
+  if (ultimaData.data && ultimaData.registradaEm === hoje()) return ultimaData.data;
+  return hoje();
+}
 
 function abrirLancamento(l = null) {
   formLanc.id = l?.id ?? null;
@@ -401,10 +408,11 @@ function abrirLancamento(l = null) {
   formLanc.cat = l?.categoria_id ?? null;
   $('#lanc-titulo').textContent = l ? 'Editar lançamento' : 'Novo lançamento';
   $('#lanc-valor').value = l ? formatarValorInput(l.valor) : '';
-  $('#lanc-data').value = l?.data ?? hoje();
+  $('#lanc-data').value = l?.data ?? dataInicialLancamento();
   $('#lanc-desc').value = l?.descricao ?? '';
   $('#lanc-excluir').hidden = !l;
   $('#lanc-erro').textContent = '';
+  $('#lanc-ultimo').hidden = true;
   renderFormLanc();
   $('#dlg-lanc').showModal();
   if (!l) setTimeout(() => $('#lanc-valor').focus(), 50);
@@ -422,29 +430,58 @@ function renderFormLanc() {
 
 async function salvarLancamento(ev) {
   ev.preventDefault();
+  if (formLanc.salvando) return;           // evita gravar duas vezes (toque duplo / Enter)
   const valor = parseValor($('#lanc-valor').value);
   const erro = $('#lanc-erro');
   if (!(valor > 0)) return (erro.textContent = 'Informe um valor maior que zero.');
   if (!formLanc.cat) return (erro.textContent = 'Escolha uma categoria.');
   if (!$('#lanc-data').value) return (erro.textContent = 'Informe a data.');
-  const btn = ev.submitter || $('#form-lanc [type=submit]');
+  const btn = $('#form-lanc [type=submit]');
+  const editando = !!formLanc.id;
+  const dados = {
+    id: formLanc.id ?? undefined,
+    categoria_id: formLanc.cat,
+    valor,
+    data: $('#lanc-data').value,
+    descricao: $('#lanc-desc').value.trim() || null,
+  };
+  formLanc.salvando = true;
   btn.disabled = true;
+  erro.textContent = '';
   try {
-    await api.salvarLancamento({
-      id: formLanc.id ?? undefined,
-      categoria_id: formLanc.cat,
-      valor,
-      data: $('#lanc-data').value,
-      descricao: $('#lanc-desc').value.trim() || null,
-    });
-    $('#dlg-lanc').close();
-    toast(formLanc.id ? 'Lançamento atualizado' : 'Lançamento salvo');
+    await api.salvarLancamento(dados);
+    if (editando) {
+      $('#dlg-lanc').close();
+      toast('Lançamento atualizado');
+    } else {
+      // Mantém a janela aberta para o próximo lançamento
+      ultimaData.data = dados.data;
+      ultimaData.registradaEm = hoje();
+      mostrarUltimoSalvo(dados);
+      $('#lanc-valor').value = '';
+      $('#lanc-desc').value = '';
+      formLanc.cat = null;
+      renderFormLanc();
+      $('#lanc-valor').focus();
+    }
     await recarregar();
   } catch (e) {
     erro.textContent = traduzErro(e);
   } finally {
+    formLanc.salvando = false;
     btn.disabled = false;
   }
+}
+
+function mostrarUltimoSalvo(d) {
+  const el = $('#lanc-ultimo');
+  const dia = dataDe(d.data).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  const sinal = formLanc.tipo === 'saida' ? '−' : '+';
+  el.textContent = `✓ Salvo: ${nomeCat(d.categoria_id)} · ${sinal} ${brl.format(d.valor)} · ${dia}`;
+  el.hidden = false;
+  el.classList.remove('pisca');
+  void el.offsetWidth;                     // reinicia a animação a cada salvamento
+  el.classList.add('pisca');
 }
 
 async function excluirLancamento() {
@@ -561,6 +598,10 @@ function ligarEventos() {
   });
   $('#form-lanc').addEventListener('submit', salvarLancamento);
   $('#lanc-excluir').addEventListener('click', excluirLancamento);
+  // Enter no valor: se ainda falta a categoria, só fecha o teclado para escolher
+  $('#lanc-valor').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !formLanc.cat) { e.preventDefault(); e.target.blur(); }
+  });
 
   // formulário de categoria
   $('#cat-tipo').addEventListener('click', (e) => {

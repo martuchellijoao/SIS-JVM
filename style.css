@@ -197,3 +197,8 @@ dialog.folha::backdrop { background: rgb(0 0 0 / .45); }
 .cfg-bloco { display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid var(--borda); border-radius: 14px; }
 .cfg-bloco h3 { margin: 0; font-size: 1rem; }
 .seg button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- Último lançamento salvo ---------- */
+.ultimo { margin: -6px 0 0; padding: 10px 12px; border-radius: 10px; font-size: .9rem; font-weight: 600; background: var(--entrada-bg); color: var(--entrada); }
+.ultimo.pisca { animation: pisca .6s ease-out; }
+@keyframes pisca { from { transform: scale(.97); opacity: .3; } to { transform: none; opacity: 1; } }
