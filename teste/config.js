@@ -1,4 +1,0 @@
-// Dados do projeto Supabase. A chave "publishable" é pública por natureza:
-// quem protege os dados é o RLS do banco.
-export const SUPABASE_URL = 'https://gsgtrfkwfszmpkkheylm.supabase.co';
-export const SUPABASE_ANON_KEY = 'sb_publishable_b5x0dEI4OPxI84FaMm0Ogg_n6MGIcYU';
