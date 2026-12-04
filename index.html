@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; style-src 'self'; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#0f766e">
+  <meta name="theme-color" content="#0080B7">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Financeiro">
-  <title>Financeiro</title>
+  <meta name="apple-mobile-web-app-title" content="JVM">
+  <title>JVM · Sistema</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 
@@ -25,66 +25,47 @@
 <!-- ============ LOGIN ============ -->
 <div id="tela-login" class="login" hidden>
   <form id="form-login" class="login-card" autocomplete="on">
-    <img src="icons/icon-192.png" alt="" class="login-logo">
-    <h1>Financeiro</h1>
-    <p class="muted">Controle financeiro</p>
-    <label>E-mail
-      <input id="login-email" type="email" autocomplete="username" inputmode="email" required>
+    <img src="img/logo.png" alt="JVM Soluções em Tecnologia da Informação" class="login-logo">
+    <label>Usuário
+      <input id="login-usuario" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
     </label>
     <label>Senha
       <input id="login-senha" type="password" autocomplete="current-password" required>
     </label>
     <button type="submit" class="btn btn-primario">Entrar</button>
     <p id="login-erro" class="erro" role="alert"></p>
+    <p id="demo-aviso" class="nota" hidden>Modo demonstração: dados fictícios. Digite <b>joao</b> (administrador) ou <b>darlan</b> (funcionário) e qualquer senha.</p>
   </form>
 </div>
 
 <!-- ============ APP ============ -->
-<div id="tela-app" hidden>
-  <header class="topo">
-    <div class="seg" id="seg-espaco" role="tablist">
-      <button data-espaco="pessoal" role="tab">Pessoal</button>
-      <button data-espaco="escritorio" role="tab">Escritório TI</button>
-    </div>
-    <button class="icone" id="btn-config" aria-label="Configurações" title="Configurações">
-      <svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-    </button>
-  </header>
+<div id="tela-app" class="app" hidden>
+  <aside class="lateral">
+    <img src="img/marca.png" alt="JVM" class="lateral-logo">
+    <nav id="menu-lateral" class="menu-lateral"></nav>
+    <button class="chip-usuario" id="chip-usuario" title="Minha conta"></button>
+  </aside>
 
-  <div class="mes" id="barra-mes">
-    <button class="icone" id="mes-ant" aria-label="Mês anterior"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <strong id="mes-nome"></strong>
-    <button class="icone" id="mes-prox" aria-label="Próximo mês"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+  <div class="principal">
+    <div class="faixa"></div>
+    <header class="topo-movel">
+      <img src="img/marca.png" alt="JVM" class="topo-logo">
+      <button class="icone avatar-btn" id="btn-avatar" aria-label="Minha conta"></button>
+    </header>
+    <main id="conteudo"></main>
   </div>
 
-  <main>
-    <section id="aba-inicio"></section>
-    <section id="aba-lancamentos" hidden></section>
-    <section id="aba-categorias" hidden></section>
-  </main>
-
-  <button class="fab" id="btn-novo" aria-label="Novo lançamento">
+  <button class="fab" id="btn-novo" aria-label="Novo">
     <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
   </button>
-
-  <nav class="abas">
-    <button data-aba="inicio" class="ativa">
-      <svg viewBox="0 0 24 24"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM14 4v4h6V4zM4 20h6v-3H4z"/></svg>Início
-    </button>
-    <button data-aba="lancamentos">
-      <svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Lançamentos
-    </button>
-    <button data-aba="categorias">
-      <svg viewBox="0 0 24 24"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01"/></svg>Categorias
-    </button>
-  </nav>
+  <nav class="barra-inf" id="menu-barra"></nav>
 </div>
 
-<!-- ============ LANÇAMENTO ============ -->
+<!-- ============ LANÇAMENTO (financeiro) ============ -->
 <dialog id="dlg-lanc" class="folha">
   <form id="form-lanc" method="dialog">
     <div class="folha-topo">
-      <h2 id="lanc-titulo">Novo lançamento</h2>
+      <div><h2 id="lanc-titulo">Novo lançamento</h2><small class="muted" id="lanc-espaco"></small></div>
       <button type="button" class="icone" data-fechar aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="seg seg-tipo" id="lanc-tipo">
@@ -97,9 +78,7 @@
     </label>
     <div class="rotulo">Categoria</div>
     <div class="chips" id="lanc-cats"></div>
-    <div class="linha2">
-      <label>Data <input id="lanc-data" type="date" required></label>
-    </div>
+    <label>Data <input id="lanc-data" type="date" required></label>
     <label>Descrição (opcional)
       <input id="lanc-desc" maxlength="200" enterkeyhint="send" autocomplete="off">
     </label>
@@ -128,17 +107,101 @@
   </form>
 </dialog>
 
-<!-- ============ CONFIGURAÇÕES ============ -->
+<!-- ============ SERVIÇO COMISSIONADO ============ -->
+<dialog id="dlg-com" class="folha">
+  <form id="form-com" method="dialog">
+    <div class="folha-topo">
+      <h2 id="com-titulo">Novo serviço</h2>
+      <button type="button" class="icone" data-fechar aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <label id="com-func-campo" hidden>Funcionário
+      <select id="com-func"></select>
+    </label>
+    <div class="rotulo">Tipo de serviço</div>
+    <div class="chips" id="com-tipos"></div>
+    <label class="valor">
+      <span>R$</span>
+      <input id="com-valor" inputmode="decimal" enterkeyhint="send" placeholder="0,00" autocomplete="off" required>
+    </label>
+    <p class="previa" id="com-previa"></p>
+    <label>Data <input id="com-data" type="date" required></label>
+    <label>Descrição
+      <input id="com-desc" maxlength="200" enterkeyhint="send" autocomplete="off" placeholder="Ex.: Recuperação conta Maria">
+    </label>
+    <p class="nota" id="com-pct-atual"></p>
+    <p class="erro" id="com-erro" role="alert"></p>
+    <p class="ultimo" id="com-ultimo" role="status" hidden></p>
+    <button type="submit" class="btn btn-primario">Salvar</button>
+    <button type="button" class="btn btn-perigo" id="com-excluir" hidden>Excluir serviço</button>
+  </form>
+</dialog>
+
+<!-- ============ TIPO DE SERVIÇO ============ -->
+<dialog id="dlg-tipo" class="folha">
+  <form id="form-tipo" method="dialog">
+    <div class="folha-topo">
+      <h2 id="tipo-titulo">Novo tipo de serviço</h2>
+      <button type="button" class="icone" data-fechar aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <label>Nome <input id="tipo-nome" maxlength="40" required autocomplete="off"></label>
+    <label>Comissão (%) <input id="tipo-pct" inputmode="decimal" required autocomplete="off" placeholder="Ex.: 20"></label>
+    <p class="nota">Vale para os próximos lançamentos. Os já lançados mantêm o percentual da época.</p>
+    <p class="erro" id="tipo-erro" role="alert"></p>
+    <button type="submit" class="btn btn-primario">Salvar</button>
+    <button type="button" class="btn btn-secundario" id="tipo-arquivar" hidden>Arquivar tipo</button>
+  </form>
+</dialog>
+
+<!-- ============ USUÁRIO ============ -->
+<dialog id="dlg-usr" class="folha">
+  <div class="folha-corpo">
+    <form id="form-usr" method="dialog" class="sem-pad">
+      <div class="folha-topo">
+        <h2 id="usr-titulo">Novo usuário</h2>
+        <button type="button" class="icone" data-fechar aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <p class="aviso" id="usr-aviso" hidden></p>
+      <label>Nome <input id="usr-nome" maxlength="60" required autocomplete="off" placeholder="Ex.: Darlan"></label>
+      <label>Usuário (para entrar no app)
+        <input id="usr-usuario" maxlength="30" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Ex.: darlan">
+      </label>
+      <label id="usr-senha-campo">Senha provisória
+        <input id="usr-senha" type="text" minlength="8" autocomplete="off" placeholder="Mínimo 8 caracteres">
+      </label>
+      <div class="rotulo" id="usr-papel-rot">Perfil</div>
+      <div class="seg" id="usr-papel">
+        <button type="button" data-papel="funcionario">Funcionário</button>
+        <button type="button" data-papel="admin">Administrador</button>
+      </div>
+      <p class="nota">Funcionário vê só Comissões (os próprios lançamentos). Administrador vê tudo.</p>
+      <p class="erro" id="usr-erro" role="alert"></p>
+      <button type="submit" class="btn btn-primario" id="usr-salvar">Criar usuário</button>
+    </form>
+
+    <div id="usr-extras" class="usr-extras" hidden>
+      <div class="cfg-bloco" id="usr-bloco-senha">
+        <h3>Redefinir senha</h3>
+        <label>Nova senha <input id="usr-nova-senha" type="text" minlength="8" autocomplete="off" placeholder="Mínimo 8 caracteres"></label>
+        <button type="button" class="btn btn-secundario" id="usr-btn-senha">Redefinir senha</button>
+      </div>
+      <p class="erro" id="usr-extras-erro" role="alert"></p>
+      <button type="button" class="btn btn-secundario" id="usr-ativar">Desativar usuário</button>
+      <button type="button" class="btn btn-perigo" id="usr-excluir">Excluir usuário</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- ============ MINHA CONTA ============ -->
 <dialog id="dlg-config" class="folha">
   <div class="folha-corpo">
     <div class="folha-topo">
-      <h2>Configurações</h2>
+      <h2>Minha conta</h2>
       <button type="button" class="icone" data-fechar aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <p class="muted conta" id="cfg-conta"></p>
 
     <form id="form-nomes" class="cfg-bloco">
-      <h3>Nomes dos espaços</h3>
+      <h3>Nomes dos espaços do Financeiro</h3>
       <label>Espaço 1 <input id="cfg-nome1" maxlength="18" required autocomplete="off" placeholder="Pessoal"></label>
       <label>Espaço 2 <input id="cfg-nome2" maxlength="18" required autocomplete="off" placeholder="Escritório TI"></label>
       <p class="erro" id="cfg-nomes-erro" role="alert"></p>
@@ -147,7 +210,7 @@
 
     <form id="form-senha" class="cfg-bloco" autocomplete="on">
       <h3>Trocar senha</h3>
-      <input type="email" id="cfg-email" autocomplete="username" hidden>
+      <input type="text" id="cfg-email" autocomplete="username" hidden>
       <label>Senha atual <input id="cfg-senha-atual" type="password" autocomplete="current-password" required></label>
       <label>Nova senha <input id="cfg-senha-nova" type="password" autocomplete="new-password" minlength="8" required></label>
       <label>Repita a nova senha <input id="cfg-senha-rep" type="password" autocomplete="new-password" minlength="8" required></label>
@@ -161,6 +224,6 @@
 
 <div id="toast" role="status"></div>
 
-<script type="module" src="app.js?v=5"></script>
+<script type="module" src="app.js?v=6"></script>
 </body>
 </html>
