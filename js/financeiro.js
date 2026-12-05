@@ -93,7 +93,7 @@ function telaResumo() {
   const qtd = ctx.ehPc ? 8 : 5;
   return `
     <div class="kpis">
-      <div class="cartao kpi destaque"><div class="k-rotulo">Saldo do mês</div><div class="k-valor">${brl.format(saldo)}</div></div>
+      <div class="cartao kpi destaque"><div class="k-rotulo">Saldo do mês</div><div class="k-valor ${saldo >= 0 ? 'pos' : 'neg'}">${brl.format(saldo)}</div></div>
       <div class="cartao kpi"><div class="k-rotulo">Entradas</div><div class="k-valor pos">${brl.format(ent)}</div></div>
       <div class="cartao kpi"><div class="k-rotulo">Saídas</div><div class="k-valor neg">${brl.format(sai)}</div></div>
     </div>
