@@ -167,6 +167,8 @@ body.sem-barra .fab { bottom: calc(22px + env(safe-area-inset-bottom)); }
 .k-valor { font-size: 1.25rem; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
 .kpi small { color: var(--suave); font-size: .8rem; display: block; margin-top: 2px; }
 .destaque .k-valor { font-size: 1.85rem; color: var(--primaria); }
+.destaque .k-valor.pos { color: var(--entrada); }
+.destaque .k-valor.neg { color: var(--saida); }
 .destaque-cheio { background: linear-gradient(135deg, var(--primaria), var(--primaria-2)); color: #fff; }
 .destaque-cheio .k-rotulo, .destaque-cheio small { color: rgb(255 255 255 / .85); }
 .destaque-cheio .k-valor { font-size: 1.9rem; color: #fff; }
