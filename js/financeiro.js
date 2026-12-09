@@ -67,10 +67,7 @@ function render() {
       ${barraMes()}
       <button class="btn btn-primario btn-cab so-pc" data-acao="novo">${icone('mais_sinal')}Novo lançamento</button>
     </div>
-    <div class="pills">
-      ${[['resumo', 'Resumo'], ['lancamentos', 'Lançamentos']]
-        .map(([k, v]) => `<button data-aba="${k}" class="${k === st.aba ? 'ativo' : ''}">${v}</button>`).join('')}
-    </div>
+    ${st.aba === 'lancamentos' ? `<button class="voltar" data-aba="resumo"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>Resumo</button><h2 class="tit-pag">Todos os lançamentos</h2>` : ''}
     <div class="corpo">${st.aba === 'lancamentos' ? telaLancamentos() : telaResumo()}</div>`;
   $$('[data-w]', el).forEach((b) => { b.style.width = b.dataset.w + '%'; });
 }

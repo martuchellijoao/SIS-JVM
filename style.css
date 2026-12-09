@@ -354,3 +354,5 @@ dialog #toast { bottom: 24px; }
 .subt { font-size: .8rem; color: var(--suave); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; margin: 18px 4px 8px; }
 .corpo > .estreito > .subt:first-child { margin-top: 6px; }
 @media (min-width: 900px) { .voltar { padding-top: 18px; } .voltar + .cab { padding-top: 6px; } }
+.tit-pag { font-size: 1.05rem; margin: 4px 2px 6px; }
+@media (min-width: 900px) { .cab + .voltar { padding-top: 0; } }
