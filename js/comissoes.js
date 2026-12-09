@@ -1,13 +1,12 @@
 // Módulo Comissões — funcionário lança os próprios serviços; administrador vê todos
 import {
-  $, $$, ctx, brl, pct, esc, hoje, diaCurto, dataDe, inicial, parseValor, formatarValorInput, toast, traduzErro,
+  $, $$, ctx, voltar, brl, pct, esc, hoje, diaCurto, dataDe, inicial, parseValor, formatarValorInput, toast, traduzErro,
   intervaloMes, barraMes, lerPref, salvarPref, mostrarSalvo, icone,
-} from './base.js?v=6';
+} from './base.js?v=7';
 
 const CORES = ['azul', 'vermelho', 'verde', 'roxo', 'amarelo', 'cinza']; // cores das etiquetas por tipo
 
 const st = {
-  aba: 'lancamentos',      // lancamentos | tipos (admin)
   func: lerPref('com.func', ''), // funcionário selecionado (admin) — '' = primeiro; 'todos'
   filtroTipo: null,
   tipos: [],
@@ -43,7 +42,7 @@ function render() {
   const el = $('#conteudo');
   const admin = ctx.admin;
   const f = funcSelecionado();
-  const seletor = admin && st.aba === 'lancamentos' && st.funcs.length ? `
+  const seletor = admin && st.funcs.length ? `
     <div class="seg seg-func">
       ${st.funcs.map((x) => `<button data-func="${esc(x.user_id)}" class="${x.user_id === f ? 'ativo' : ''}">${esc(x.nome)}</button>`).join('')}
       ${st.funcs.length > 1 ? `<button data-func="todos" class="${st.func === 'todos' ? 'ativo' : ''}">Todos</button>` : ''}
@@ -52,14 +51,10 @@ function render() {
     <div class="cab">
       <h1 class="cab-tit">Comissões</h1>
       ${seletor}
-      ${st.aba === 'lancamentos' ? barraMes() : ''}
-      <button class="btn btn-primario btn-cab so-pc" data-acao="novo">${icone('mais_sinal')}${st.aba === 'tipos' ? 'Novo tipo' : 'Novo serviço'}</button>
+      ${barraMes()}
+      <button class="btn btn-primario btn-cab so-pc" data-acao="novo">${icone('mais_sinal')}Novo serviço</button>
     </div>
-    ${admin ? `<div class="pills">
-      <button data-caba="lancamentos" class="${st.aba === 'lancamentos' ? 'ativo' : ''}">Lançamentos</button>
-      <button data-caba="tipos" class="${st.aba === 'tipos' ? 'ativo' : ''}">Tipos de serviço</button>
-    </div>` : ''}
-    <div class="corpo">${st.aba === 'tipos' && admin ? telaTipos() : telaLancamentos()}</div>`;
+    <div class="corpo">${telaLancamentos()}</div>`;
 }
 
 function telaLancamentos() {
@@ -115,6 +110,19 @@ function telaLancamentos() {
     </button>`; }).join('')}</div>`;
 }
 
+// Página Cadastros › Tipos de serviço
+let pagina = 'comissoes';
+function renderTipos() {
+  $('#conteudo').innerHTML = `
+    ${voltar('cadastros', 'Cadastros')}
+    <div class="cab">
+      <h1 class="cab-tit mostrar">Tipos de serviço</h1>
+      <button class="btn btn-primario btn-cab so-pc" data-acao="novo-tipo">${icone('mais_sinal')}Novo tipo</button>
+    </div>
+    <div class="corpo">${telaTipos()}</div>`;
+}
+const redesenhar = () => (pagina === 'tipos' ? renderTipos() : render());
+
 function telaTipos() {
   const grupo = (titulo, itens) => itens.length ? `
     <div class="cat-grupo"><h3>${titulo}</h3><div class="lista">${itens.map((t) => `
@@ -127,7 +135,6 @@ function telaTipos() {
     ${grupo('Ativos', st.tipos.filter((t) => t.ativo))}
     ${grupo('Arquivados', st.tipos.filter((t) => !t.ativo))}
     <p class="nota">Alterar o percentual vale para os próximos lançamentos. Os já lançados mantêm o percentual da época.</p>
-    <button class="btn btn-secundario btn-nova so-movel" data-acao="novo-tipo">+ Novo tipo de serviço</button>
   </div>`;
 }
 
@@ -247,7 +254,7 @@ async function salvarTipo(ev) {
   try {
     await ctx.api.salvarTipo({ id: tipoEdit?.id, nome, percentual: p });
     $('#dlg-tipo').close(); toast('Tipo salvo');
-    await carregar(); render();
+    await carregar(); redesenhar();
   } catch (e) { erro.textContent = traduzErro(e); }
 }
 
@@ -258,7 +265,7 @@ async function arquivarTipo() {
   try {
     await ctx.api.salvarTipo({ id: tipoEdit.id, ativo: !arquivar });
     $('#dlg-tipo').close(); toast(arquivar ? 'Tipo arquivado' : 'Tipo restaurado');
-    await carregar(); render();
+    await carregar(); redesenhar();
   } catch (e) { $('#tipo-erro').textContent = traduzErro(e); }
 }
 
@@ -266,16 +273,14 @@ async function arquivarTipo() {
 export const comissoes = {
   id: 'comissoes',
   titulo: 'Comissões',
-  async abrir() { if (!ctx.admin) st.aba = 'lancamentos'; render(); await carregar(); render(); },
+  async abrir() { pagina = 'comissoes'; render(); await carregar(); render(); },
   async recarregar() { await carregar(); render(); },
   render,
-  novo() { if (st.aba === 'tipos') abrirTipo(); else abrirServico(); },
+  novo() { abrirServico(); },
   async clique(e) {
     const t = e.target;
     const f = t.closest('[data-func]');
     if (f) { st.func = f.dataset.func; salvarPref('com.func', st.func); st.filtroTipo = null; render(); await carregar(); render(); return; }
-    const aba = t.closest('[data-caba]');
-    if (aba) { st.aba = aba.dataset.caba; render(); scrollTo(0, 0); return; }
     const ft = t.closest('[data-ftipo]');
     if (ft) { st.filtroTipo = st.filtroTipo === ft.dataset.ftipo ? null : ft.dataset.ftipo; render(); return; }
     const c = t.closest('[data-com]');
@@ -302,4 +307,19 @@ export const comissoes = {
     $('#tipo-arquivar').addEventListener('click', arquivarTipo);
   },
   sair() { st.itens = []; st.funcs = []; st.tipos = []; st.filtroTipo = null; },
+};
+
+// ---------------- Cadastros › Tipos de serviço ----------------
+export const tiposServico = {
+  id: 'tipos',
+  titulo: 'Tipos de serviço',
+  async abrir() { pagina = 'tipos'; renderTipos(); await carregar(); renderTipos(); },
+  async recarregar() { await carregar(); renderTipos(); },
+  render: renderTipos,
+  novo() { abrirTipo(); },
+  clique(e) {
+    const te = e.target.closest('[data-tipo-edit]');
+    if (te) return abrirTipo(tipoPorId(te.dataset.tipoEdit));
+    if (e.target.closest('[data-acao="novo-tipo"]')) abrirTipo();
+  },
 };

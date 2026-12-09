@@ -111,11 +111,17 @@ export function mostrarSalvo(el, texto) {
 export const marcarSeg = (sel, attr, valor) =>
   $$(`${sel} [data-${attr}]`).forEach((b) => b.classList.toggle('ativo', b.dataset[attr] === valor));
 
+// Link "‹ Voltar" para a tela de cima
+export const voltar = (rota, rotulo) =>
+  `<button class="voltar" data-rota="${rota}"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>${rotulo}</button>`;
+
 export const ICONES = {
   financeiro: '<path d="M3 10h18M5 6h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM7 15h4"/>',
   comissoes: '<path d="M19 5 5 19M7.5 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM16.5 18a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/>',
   usuarios: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6M22 11h-6"/>',
   mais: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  cadastros: '<path d="M4 4h16v4H4zM4 10h16v4H4zM4 16h16v4H4z"/>',
+  categorias: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01"/>',
   config: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
   sair: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/>',
   mais_sinal: '<path d="M12 5v14M5 12h14"/>',

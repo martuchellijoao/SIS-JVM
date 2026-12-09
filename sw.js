@@ -1,9 +1,9 @@
 // Service worker: guarda os arquivos do app para abrir rápido.
 // Busca sempre a versão nova primeiro e usa o cache só se estiver sem internet.
-const CACHE = 'jvm-v6';
+const CACHE = 'jvm-v7';
 const ARQUIVOS = [
-  './', './index.html', './style.css?v=6', './app.js?v=6', './config.js?v=6', './supabase.js?v=6',
-  './js/base.js?v=6', './js/api.js?v=6', './js/financeiro.js?v=6', './js/comissoes.js?v=6', './js/usuarios.js?v=6',
+  './', './index.html', './style.css?v=7', './app.js?v=7', './config.js?v=7', './supabase.js?v=7',
+  './js/base.js?v=7', './js/api.js?v=7', './js/financeiro.js?v=7', './js/comissoes.js?v=7', './js/usuarios.js?v=7',
   './img/marca.png', './img/logo.png', './manifest.json', './icons/icon-192.png', './icons/icon-512.png',
 ];
 

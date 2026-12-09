@@ -175,6 +175,10 @@ body.sem-barra .fab { bottom: calc(22px + env(safe-area-inset-bottom)); }
 @media (prefers-color-scheme: dark) { .destaque-cheio { background: linear-gradient(135deg, #0A6E9C, #0E8FC8); } }
 .kpi-tipo { cursor: pointer; }
 .kpi-tipo.sel { box-shadow: 0 0 0 2px var(--primaria); }
+.kpi-entrada.sel { box-shadow: 0 0 0 2px var(--entrada); }
+.kpi-saida.sel { box-shadow: 0 0 0 2px var(--saida); }
+.k-seta { width: 16px; height: 16px; margin-left: auto; opacity: .6; transition: transform .2s; }
+.kpi-tipo.sel .k-seta { transform: rotate(180deg); opacity: 1; }
 .ponto { width: 9px; height: 9px; border-radius: 50%; display: inline-block; background: currentColor; }
 
 .titulo-sec { display: flex; justify-content: space-between; align-items: center; margin: 18px 2px 10px; gap: 8px; }
@@ -343,3 +347,10 @@ dialog #toast { bottom: 24px; }
 @media (min-width: 1300px) {
   main { padding: 0 48px 48px; }
 }
+
+/* ---------- Voltar e grupos (Cadastros) ---------- */
+.voltar { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; color: var(--primaria); font-weight: 600; font-size: .95rem; padding: 8px 0 0; }
+.voltar svg { width: 18px; height: 18px; }
+.subt { font-size: .8rem; color: var(--suave); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; margin: 18px 4px 8px; }
+.corpo > .estreito > .subt:first-child { margin-top: 6px; }
+@media (min-width: 900px) { .voltar { padding-top: 18px; } .voltar + .cab { padding-top: 6px; } }

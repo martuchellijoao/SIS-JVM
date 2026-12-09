@@ -1,5 +1,5 @@
 // Módulo Usuários — só administrador. Tudo passa pela função "usuarios" no servidor.
-import { $, ctx, esc, inicial, toast, traduzErro, marcarSeg, icone } from './base.js?v=6';
+import { $, ctx, esc, inicial, toast, traduzErro, marcarSeg, icone, voltar } from './base.js?v=7';
 
 const st = { lista: [], carregando: false, erro: '' };
 const PAPEIS = { admin: 'Administrador', funcionario: 'Funcionário' };
@@ -39,8 +39,9 @@ function render() {
       </button>`; }).join('')}</div>`;
   }
   el.innerHTML = `
+    ${voltar('cadastros', 'Cadastros')}
     <div class="cab">
-      <h1 class="cab-tit">Usuários</h1>
+      <h1 class="cab-tit mostrar">Usuários</h1>
       <button class="btn btn-primario btn-cab" data-acao="novo">${icone('mais_sinal')}Novo usuário</button>
     </div>
     <div class="corpo"><div class="estreito">

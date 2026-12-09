@@ -1,8 +1,8 @@
 // Módulo Financeiro (Pessoal / Escritório) — só administrador
 import {
-  $, $$, ctx, brl, esc, hoje, dataDe, diaCurto, inicial, parseValor, formatarValorInput, toast, traduzErro,
+  $, $$, ctx, voltar, brl, esc, hoje, dataDe, diaCurto, inicial, parseValor, formatarValorInput, toast, traduzErro,
   intervaloMes, barraMes, lerPref, salvarPref, mostrarSalvo, marcarSeg, icone,
-} from './base.js?v=6';
+} from './base.js?v=7';
 
 const CATEGORIAS_PADRAO = [
   ['Combustível', 'saida'], ['Lanches', 'saida'], ['Bar', 'saida'],
@@ -13,8 +13,8 @@ export let ESPACOS = { ...ESPACOS_PADRAO };
 
 const st = {
   espaco: lerPref('espaco', 'pessoal'),
-  aba: 'resumo',              // resumo | lancamentos | categorias
-  visaoCat: 'saida',
+  aba: 'resumo',              // resumo | lancamentos
+  visaoCat: null,           // null = só últimos lançamentos; 'entrada' | 'saida' = mostra por categoria
   filtroCat: null,
   cats: [],
   lancs: [],
@@ -64,55 +64,78 @@ function render() {
       <div class="seg seg-espaco">
         ${Object.entries(ESPACOS).map(([k, v]) => `<button data-espaco="${k}" class="${k === st.espaco ? 'ativo' : ''}">${esc(v)}</button>`).join('')}
       </div>
-      ${st.aba !== 'categorias' ? barraMes() : ''}
-      <button class="btn btn-primario btn-cab so-pc" data-acao="novo">${icone('mais_sinal')}${st.aba === 'categorias' ? 'Nova categoria' : 'Novo lançamento'}</button>
+      ${barraMes()}
+      <button class="btn btn-primario btn-cab so-pc" data-acao="novo">${icone('mais_sinal')}Novo lançamento</button>
     </div>
     <div class="pills">
-      ${[['resumo', 'Resumo'], ['lancamentos', 'Lançamentos'], ['categorias', 'Categorias']]
+      ${[['resumo', 'Resumo'], ['lancamentos', 'Lançamentos']]
         .map(([k, v]) => `<button data-aba="${k}" class="${k === st.aba ? 'ativo' : ''}">${v}</button>`).join('')}
     </div>
-    <div class="corpo">${st.aba === 'resumo' ? telaResumo() : st.aba === 'lancamentos' ? telaLancamentos() : telaCategorias()}</div>`;
+    <div class="corpo">${st.aba === 'lancamentos' ? telaLancamentos() : telaResumo()}</div>`;
   $$('[data-w]', el).forEach((b) => { b.style.width = b.dataset.w + '%'; });
 }
+
+// Página Cadastros › Categorias
+let pagina = 'financeiro';
+function renderCategorias() {
+  $('#conteudo').innerHTML = `
+    ${voltar('cadastros', 'Cadastros')}
+    <div class="cab">
+      <h1 class="cab-tit mostrar">Categorias</h1>
+      <div class="seg seg-espaco">
+        ${Object.entries(ESPACOS).map(([k, v]) => `<button data-espaco="${k}" class="${k === st.espaco ? 'ativo' : ''}">${esc(v)}</button>`).join('')}
+      </div>
+      <button class="btn btn-primario btn-cab so-pc" data-acao="nova-cat">${icone('mais_sinal')}Nova categoria</button>
+    </div>
+    <div class="corpo">${telaCategorias()}</div>`;
+}
+const redesenhar = () => (pagina === 'categorias' ? renderCategorias() : render());
 
 function telaResumo() {
   const { ent, sai, saldo } = totais(st.lancs);
   const tipo = st.visaoCat;
-  const porCat = new Map();
-  st.lancs.filter((l) => l.tipo === tipo).forEach((l) => porCat.set(l.categoria_id, (porCat.get(l.categoria_id) || 0) + l.valor));
-  const linhas = [...porCat.entries()].sort((x, y) => y[1] - x[1]);
-  const total = tipo === 'saida' ? sai : ent;
-  const maior = linhas[0]?.[1] || 1;
-  const barras = linhas.length
-    ? `<div class="barras ${tipo}-cor">${linhas.map(([id, v]) => `
-        <button class="barra" data-cat="${esc(id)}">
-          <div class="barra-topo"><span>${esc(nomeCat(id))}<small>${Math.round((v / total) * 100)}%</small></span><span>${brl.format(v)}</span></div>
-          <div class="trilho"><i data-w="${((v / maior) * 100).toFixed(1)}"></i></div>
-        </button>`).join('')}</div>`
-    : `<div class="vazio">Nenhuma ${tipo === 'saida' ? 'saída' : 'entrada'} neste mês.</div>`;
   const qtd = ctx.ehPc ? 8 : 5;
-  return `
-    <div class="kpis">
-      <div class="cartao kpi destaque"><div class="k-rotulo">Saldo do mês</div><div class="k-valor ${saldo >= 0 ? 'pos' : 'neg'}">${brl.format(saldo)}</div></div>
-      <div class="cartao kpi"><div class="k-rotulo">Entradas</div><div class="k-valor pos">${brl.format(ent)}</div></div>
-      <div class="cartao kpi"><div class="k-rotulo">Saídas</div><div class="k-valor neg">${brl.format(sai)}</div></div>
-    </div>
-    <div class="duas-col">
+  const cartaoTipo = (t, rotulo, valor, cls) => `
+    <button class="cartao kpi kpi-tipo kpi-${t} ${tipo === t ? 'sel' : ''}" data-visao="${t}" aria-pressed="${tipo === t}">
+      <div class="k-rotulo">${rotulo}<svg class="k-seta" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div>
+      <div class="k-valor ${cls}">${brl.format(valor)}</div>
+    </button>`;
+
+  let porCategoria = '';
+  if (tipo) {
+    const porCat = new Map();
+    st.lancs.filter((l) => l.tipo === tipo).forEach((l) => porCat.set(l.categoria_id, (porCat.get(l.categoria_id) || 0) + l.valor));
+    const linhas = [...porCat.entries()].sort((x, y) => y[1] - x[1]);
+    const total = tipo === 'saida' ? sai : ent;
+    const maior = linhas[0]?.[1] || 1;
+    const barras = linhas.length
+      ? `<div class="barras ${tipo}-cor">${linhas.map(([id, v]) => `
+          <button class="barra" data-cat="${esc(id)}">
+            <div class="barra-topo"><span>${esc(nomeCat(id))}<small>${Math.round((v / total) * 100)}%</small></span><span>${brl.format(v)}</span></div>
+            <div class="trilho"><i data-w="${((v / maior) * 100).toFixed(1)}"></i></div>
+          </button>`).join('')}</div>`
+      : `<div class="vazio">Nenhuma ${tipo === 'saida' ? 'saída' : 'entrada'} neste mês.</div>`;
+    porCategoria = `
       <section>
-        <div class="titulo-sec"><h3>Por categoria</h3>
-          <div class="seg seg-mini">
-            <button data-visao="saida" class="${tipo === 'saida' ? 'ativo' : ''}">Saídas</button>
-            <button data-visao="entrada" class="${tipo === 'entrada' ? 'ativo' : ''}">Entradas</button>
-          </div>
-        </div>
+        <div class="titulo-sec"><h3>${tipo === 'saida' ? 'Saídas' : 'Entradas'} por categoria</h3></div>
         <div class="cartao">${barras}</div>
-      </section>
+      </section>`;
+  }
+
+  const ultimos = `
       <section>
         <div class="titulo-sec"><h3>Últimos lançamentos</h3>${st.lancs.length ? '<button class="link" data-aba="lancamentos">Ver todos</button>' : ''}</div>
         ${st.lancs.length ? `<div class="lista">${st.lancs.slice(0, qtd).map(itemLanc).join('')}</div>`
           : '<div class="cartao vazio">Toque no <strong>+</strong> para lançar seu primeiro gasto ou entrada.</div>'}
-      </section>
-    </div>`;
+      </section>`;
+
+  return `
+    <div class="kpis">
+      <div class="cartao kpi destaque"><div class="k-rotulo">Saldo do mês</div><div class="k-valor ${saldo >= 0 ? 'pos' : 'neg'}">${brl.format(saldo)}</div></div>
+      ${cartaoTipo('entrada', 'Entradas', ent, 'pos')}
+      ${cartaoTipo('saida', 'Saídas', sai, 'neg')}
+    </div>
+    <div class="${tipo ? 'duas-col' : ''}">${porCategoria}${ultimos}</div>`;
 }
 
 function itemLanc(l) {
@@ -164,8 +187,7 @@ function telaCategorias() {
   const html = grupo('Saídas', ativas.filter((c) => c.tipo === 'saida'))
     + grupo('Entradas', ativas.filter((c) => c.tipo === 'entrada'))
     + grupo('Arquivadas', st.cats.filter((c) => c.arquivada), true);
-  return `<div class="estreito">${html || `<div class="cartao vazio mt">Nenhuma categoria em ${esc(ESPACOS[st.espaco])} ainda.</div>`}
-    <button class="btn btn-secundario btn-nova so-movel" data-acao="nova-cat">+ Nova categoria</button></div>`;
+  return `<div class="estreito">${html || `<div class="cartao vazio mt">Nenhuma categoria em ${esc(ESPACOS[st.espaco])} ainda.</div>`}</div>`;
 }
 
 // ---------------- Lançamento ----------------
@@ -259,7 +281,7 @@ async function salvarCategoria(ev) {
     if (formCat.id) await ctx.api.editarCategoria(formCat.id, { nome });
     else await ctx.api.criarCategorias([{ espaco: st.espaco, nome, tipo: formCat.tipo }]);
     $('#dlg-cat').close(); toast('Categoria salva');
-    await carregar(true); render();
+    await carregar(true); redesenhar();
   } catch (e) { $('#cat-erro').textContent = traduzErro(e); }
 }
 
@@ -271,7 +293,7 @@ async function alternarArquivo() {
   try {
     await ctx.api.editarCategoria(c.id, { arquivada: arquivar });
     $('#dlg-cat').close(); toast(arquivar ? 'Categoria arquivada' : 'Categoria restaurada');
-    await carregar(true); render();
+    await carregar(true); redesenhar();
   } catch (e) { $('#cat-erro').textContent = traduzErro(e); }
 }
 
@@ -279,10 +301,10 @@ async function alternarArquivo() {
 export const financeiro = {
   id: 'financeiro',
   titulo: 'Financeiro',
-  async abrir() { render(); await carregar(true); render(); },
+  async abrir() { pagina = 'financeiro'; render(); await carregar(true); render(); },
   async recarregar() { await carregar(true); render(); },
   render,
-  novo() { if (st.aba === 'categorias') abrirCategoria(); else abrirLancamento(); },
+  novo() { abrirLancamento(); },
   async clique(e) {
     const t = e.target;
     const esp = t.closest('[data-espaco]');
@@ -294,7 +316,7 @@ export const financeiro = {
     const aba = t.closest('[data-aba]');
     if (aba) { st.aba = aba.dataset.aba; if (st.aba !== 'lancamentos') st.filtroCat = null; render(); scrollTo(0, 0); return; }
     const visao = t.closest('[data-visao]');
-    if (visao) { st.visaoCat = visao.dataset.visao; render(); return; }
+    if (visao) { st.visaoCat = st.visaoCat === visao.dataset.visao ? null : visao.dataset.visao; render(); return; }
     const barra = t.closest('[data-cat]');
     if (barra) { st.filtroCat = barra.dataset.cat; st.aba = 'lancamentos'; render(); scrollTo(0, 0); return; }
     const lanc = t.closest('[data-lanc]');
@@ -328,4 +350,26 @@ export const financeiro = {
     $('#cat-arquivar').addEventListener('click', alternarArquivo);
   },
   sair() { st.cats = []; st.lancs = []; st.semeado = false; },
+};
+
+// ---------------- Cadastros › Categorias ----------------
+export const categorias = {
+  id: 'categorias',
+  titulo: 'Categorias',
+  async abrir() { pagina = 'categorias'; renderCategorias(); await carregar(true); renderCategorias(); },
+  async recarregar() { await carregar(true); renderCategorias(); },
+  render: renderCategorias,
+  novo() { abrirCategoria(); },
+  async clique(e) {
+    const t = e.target;
+    const esp = t.closest('[data-espaco]');
+    if (esp) {
+      if (esp.dataset.espaco === st.espaco) return;
+      st.espaco = esp.dataset.espaco; st.filtroCat = null; salvarPref('espaco', st.espaco);
+      renderCategorias(); await carregar(true); renderCategorias(); return;
+    }
+    const ce = t.closest('[data-cat-edit]');
+    if (ce) return abrirCategoria(catPorId(ce.dataset.catEdit));
+    if (t.closest('[data-acao="nova-cat"]')) abrirCategoria();
+  },
 };

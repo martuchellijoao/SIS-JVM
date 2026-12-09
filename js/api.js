@@ -1,13 +1,13 @@
 // Acesso aos dados: Supabase de verdade ou modo demonstração (index.html?demo)
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js?v=6';
-import { DEMO, emailDoLogin, isoLocal } from './base.js?v=6';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js?v=7';
+import { DEMO, emailDoLogin, isoLocal } from './base.js?v=7';
 
 export async function criarApi() {
   if (DEMO) return apiDemo();
   if (!SUPABASE_URL || SUPABASE_URL.includes('SEU-PROJETO')) {
     throw new Error('Configure o arquivo config.js com os dados do Supabase.');
   }
-  const { createClient } = await import('../supabase.js?v=6');
+  const { createClient } = await import('../supabase.js?v=7');
   const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
   });

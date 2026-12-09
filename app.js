@@ -1,17 +1,46 @@
 // SIS-JVM · estrutura do app: login, menus e navegação entre módulos
 import {
-  $, $$, ctx, esc, inicial, toast, traduzErro, ligarDialogos, mudarMes, lerPref, salvarPref, icone, DEMO,
-} from './js/base.js?v=6';
-import { criarApi } from './js/api.js?v=6';
-import { financeiro, definirNomes, ESPACOS } from './js/financeiro.js?v=6';
-import { comissoes } from './js/comissoes.js?v=6';
-import { usuarios } from './js/usuarios.js?v=6';
+  $, $$, ctx, esc, inicial, toast, traduzErro, ligarDialogos, mudarMes, lerPref, salvarPref, icone, voltar, DEMO,
+} from './js/base.js?v=7';
+import { criarApi } from './js/api.js?v=7';
+import { financeiro, categorias, definirNomes, ESPACOS } from './js/financeiro.js?v=7';
+import { comissoes, tiposServico } from './js/comissoes.js?v=7';
+import { usuarios } from './js/usuarios.js?v=7';
 
 // ---------- Módulos e quem pode ver ----------
+// Página "Cadastros": índice dos cadastros (itens com pai: 'cadastros')
+const cadastros = {
+  abrir() {
+    const grupos = new Map();
+    Object.entries(MODULOS).filter(([r, m]) => m.pai === 'cadastros' && permitido(r)).forEach(([r, m]) => {
+      if (!grupos.has(m.grupo)) grupos.set(m.grupo, []);
+      grupos.get(m.grupo).push([r, m]);
+    });
+    $('#conteudo').innerHTML = `
+      <div class="so-movel">${voltar('mais', 'Mais')}</div>
+      <div class="cab"><h1 class="cab-tit mostrar">Cadastros</h1></div>
+      <div class="corpo"><div class="estreito">
+        ${[...grupos].map(([g, itens]) => `<div class="subt">${esc(g)}</div><div class="lista">${itens.map(([r, m]) => `
+          <button class="item" data-rota="${r}"><span class="bolinha ${m.cor}">${icone(m.icone)}</span>
+            <span class="item-meio"><b>${m.rotulo}</b>${m.sub ? `<small>${esc(m.sub())}</small>` : ''}</span>${icone('seta')}</button>`).join('')}</div>`).join('')}
+      </div></div>`;
+  },
+  render() { this.abrir(); },
+  recarregar() { this.abrir(); },
+  clique() {},
+};
+
 const MODULOS = {
   financeiro: { mod: financeiro, papeis: ['admin'], icone: 'financeiro', rotulo: 'Financeiro' },
   comissoes:  { mod: comissoes,  papeis: ['admin', 'funcionario'], icone: 'comissoes', rotulo: 'Comissões' },
-  usuarios:   { mod: usuarios,   papeis: ['admin'], icone: 'usuarios', rotulo: 'Usuários', adm: true },
+  cadastros:  { mod: cadastros,  papeis: ['admin'], icone: 'cadastros', rotulo: 'Cadastros', adm: true },
+  // dentro de Cadastros
+  categorias: { mod: categorias,   papeis: ['admin'], pai: 'cadastros', grupo: 'Financeiro', icone: 'categorias', cor: 'verde',
+                rotulo: 'Categorias', sub: () => `${ESPACOS.pessoal} e ${ESPACOS.escritorio}` },
+  tipos:      { mod: tiposServico, papeis: ['admin'], pai: 'cadastros', grupo: 'Comissões', icone: 'comissoes', cor: 'roxo',
+                rotulo: 'Tipos de serviço', sub: () => 'Percentual de comissão de cada serviço' },
+  usuarios:   { mod: usuarios,     papeis: ['admin'], pai: 'cadastros', grupo: 'Acesso', icone: 'usuarios', cor: 'azul',
+                rotulo: 'Usuários', sub: () => 'Logins, perfis e senhas' },
 };
 // Barra inferior do celular (até 4 módulos + "Mais"). Novos módulos entram aqui.
 const BARRA = ['financeiro', 'comissoes'];
@@ -72,8 +101,9 @@ async function entrarNoApp() {
 function montarMenus() {
   const p = ctx.perfil;
   const item = (r, cls = 'gi') => `<button class="${cls}" data-rota="${r}">${icone(MODULOS[r].icone)}<span>${MODULOS[r].rotulo}</span></button>`;
-  const normais = Object.keys(MODULOS).filter((r) => permitido(r) && !MODULOS[r].adm);
-  const adm = Object.keys(MODULOS).filter((r) => permitido(r) && MODULOS[r].adm);
+  const noMenu = (r) => permitido(r) && !MODULOS[r].pai;
+  const normais = Object.keys(MODULOS).filter((r) => noMenu(r) && !MODULOS[r].adm);
+  const adm = Object.keys(MODULOS).filter((r) => noMenu(r) && MODULOS[r].adm);
   $('#menu-lateral').innerHTML = normais.map((r) => item(r)).join('')
     + (adm.length ? `<div class="gsep">Administração</div>${adm.map((r) => item(r)).join('')}` : '');
   const chip = `<span class="avatar">${inicial(p.nome)}</span><span class="chip-txt"><b>${esc(p.nome)}</b><small>${esc(p.usuario)} · ${p.papel === 'admin' ? 'Administrador' : 'Funcionário'}</small></span>`;
@@ -92,7 +122,8 @@ function montarMenus() {
 function marcarMenus() {
   $$('[data-rota]').forEach((b) => {
     const r = b.dataset.rota;
-    const ativo = r === rota || (r === 'mais' && (rota === 'mais' || (MODULOS[rota] && !BARRA.includes(rota))));
+    const efetiva = MODULOS[rota]?.pai || rota;   // subpáginas acendem o item de cima
+    const ativo = r === efetiva || (r === 'mais' && (rota === 'mais' || (MODULOS[rota] && !BARRA.includes(efetiva))));
     b.classList.toggle('ativo', ativo);
   });
 }
@@ -100,6 +131,7 @@ function marcarMenus() {
 async function irPara(r) {
   if (r === 'mais' && ctx.ehPc) r = 'financeiro';
   if (r !== 'mais' && !permitido(r)) r = Object.keys(MODULOS).find(permitido);
+  if (r === 'mais' && !ctx.admin) r = 'comissoes';
   rota = r;
   if (r !== 'mais') salvarPref('rota', r);
   marcarMenus();
@@ -111,13 +143,13 @@ async function irPara(r) {
 }
 
 function renderMais() {
-  const adm = Object.keys(MODULOS).filter((r) => permitido(r) && !BARRA.includes(r));
+  const adm = Object.keys(MODULOS).filter((r) => permitido(r) && !BARRA.includes(r) && !MODULOS[r].pai);
   $('#conteudo').innerHTML = `
     <div class="cab"><h1 class="cab-tit mostrar">Mais</h1></div>
     <div class="corpo"><div class="estreito">
       <div class="lista">
         ${adm.map((r) => `<button class="item" data-rota="${r}"><span class="bolinha azul">${icone(MODULOS[r].icone)}</span>
-          <span class="item-meio"><b>${MODULOS[r].rotulo}</b></span>${icone('seta')}</button>`).join('')}
+          <span class="item-meio"><b>${MODULOS[r].rotulo}</b>${r === 'cadastros' ? '<small>Categorias, tipos de serviço e usuários</small>' : ''}</span>${icone('seta')}</button>`).join('')}
         <button class="item" data-acao="config"><span class="bolinha cinza">${icone('config')}</span>
           <span class="item-meio"><b>Minha conta</b><small>Senha e nomes dos espaços</small></span>${icone('seta')}</button>
       </div>
